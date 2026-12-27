@@ -1,0 +1,101 @@
+CABINET DENTAIRE : GUIDE COMPLET
+Fichier du projet : cabinet-dentaire-v4.zip
+Adresse du site : http://localhost/cabinet/public/
+
+==================================================
+A. WINDOWS (XAMPP), depuis zéro
+==================================================
+1. Téléchargez XAMPP (PHP 8.2) depuis https://www.apachefriends.org
+   et installez-le dans C:\xampp.
+2. Clic droit sur le ZIP > Extraire tout.
+   Copiez le dossier "cabinet" dans C:\xampp\htdocs
+   Vérifiez que ce fichier existe : C:\xampp\htdocs\cabinet\public\index.php
+3. Ouvrez XAMPP Control Panel. Cliquez sur Start pour Apache et MySQL.
+4. Ouvrez http://localhost/phpmyadmin > Importer >
+   choisissez C:\xampp\htdocs\cabinet\database.sql > Importer.
+   (Seulement la première fois.)
+5. Ouvrez le dossier C:\xampp\htdocs\cabinet, tapez cmd dans la barre
+   d'adresse, Entrée, puis :
+       C:\xampp\php\php.exe creer_comptes.php
+   Choisissez un mot de passe (8 caractères minimum) pour chaque compte.
+6. Ouvrez http://localhost/cabinet/public/
+Les fois suivantes : faites seulement les étapes 3 et 6.
+
+==================================================
+B. ZORIN OS, depuis zéro (Ctrl+Alt+T)
+==================================================
+1. Installer :
+       sudo apt update
+       sudo apt install apache2 php libapache2-mod-php php-mysql php-mbstring mysql-server unzip
+2. Copier le projet (ZIP dans Téléchargements) :
+       cd ~/Téléchargements
+       unzip -o cabinet-dentaire-v4.zip -d cabinet-v4
+       sudo mkdir -p /var/www/html/cabinet
+       sudo cp -r cabinet-v4/cabinet/. /var/www/html/cabinet/
+3. Créer la base (première fois seulement) :
+       cd /var/www/html/cabinet
+       sudo mysql < database.sql
+4. Créer l'utilisateur MySQL :
+       sudo mysql -e "CREATE USER IF NOT EXISTS 'cabinet'@'127.0.0.1' IDENTIFIED BY 'Cabinet#2026'; GRANT ALL ON cabinet.* TO 'cabinet'@'127.0.0.1';"
+5. Configurer la connexion :
+       echo "<?php return ['dsn'=>'mysql:host=127.0.0.1;dbname=cabinet;charset=utf8mb4','user'=>'cabinet','password'=>'Cabinet#2026'];" | sudo tee config/database.local.php
+6. Protéger les fichiers privés :
+       printf '<Directory /var/www/html/cabinet>\nAllowOverride All\n</Directory>\n' | sudo tee /etc/apache2/conf-available/cabinet.conf
+       sudo a2enconf cabinet
+       sudo systemctl restart apache2
+7. Créer les comptes (première fois seulement) :
+       php creer_comptes.php
+8. Ouvrir http://localhost/cabinet/public/
+Les fois suivantes :
+       sudo systemctl start apache2 mysql
+
+==================================================
+C. CONTRÔLER LA BASE DE DONNÉES
+==================================================
+phpMyAdmin : http://localhost/phpmyadmin
+  Windows : utilisateur root, mot de passe vide (par défaut).
+  Zorin   : utilisateur cabinet, mot de passe Cabinet#2026
+            (si phpMyAdmin est installé).
+Cliquez sur la base "cabinet" :
+  Afficher    : voir les données d'une table.
+  Structure   : voir les colonnes.
+  Exporter    : faire une sauvegarde (fichier .sql).
+  Importer    : restaurer une sauvegarde.
+  SQL         : exécuter une requête, par exemple :
+       SELECT * FROM patients;
+       SELECT * FROM rendez_vous ORDER BY date_rdv DESC;
+       UPDATE soins SET tarif = 3000 WHERE id = 1;
+Attention : UPDATE ou DELETE sans WHERE touche TOUTES les lignes.
+Faites une sauvegarde avant toute modification.
+
+Sur Zorin sans phpMyAdmin :
+       sudo mysql cabinet
+       SHOW TABLES;
+       SELECT * FROM patients;
+       exit
+
+Mot de passe oublié : relancez creer_comptes.php (dossier cabinet).
+
+==================================================
+D. TRANSFÉRER VOS DONNÉES DE ZORIN VERS WINDOWS
+==================================================
+1. Sur Zorin :
+       sudo mysqldump --no-tablespaces cabinet > ~/sauvegarde.sql
+       sed -i 's/utf8mb4_0900_ai_ci/utf8mb4_general_ci/g' ~/sauvegarde.sql
+   (La 2e ligne rend le fichier compatible avec MariaDB de XAMPP.)
+2. Copiez sauvegarde.sql sur une clé USB.
+3. Sur Windows : faites d'abord A.1 à A.4, puis dans phpMyAdmin
+   choisissez la base cabinet > Importer > sauvegarde.sql
+   Les données de Windows sont alors remplacées. Les comptes et mots de
+   passe sont ceux de Zorin : l'étape A.5 est inutile.
+Ne copiez pas config/database.local.php vers Windows.
+
+==================================================
+E. PROBLÈMES FRÉQUENTS
+==================================================
+Erreur serveur      : MySQL arrêté ou mauvais identifiants dans config/.
+Not Found           : dossier mal placé (vérifiez cabinet\public).
+Code PHP affiché    : Zorin : sudo a2enmod php8.3
+                      puis sudo systemctl restart apache2
+Apache ne démarre pas sous Windows : le port 80 est occupé par un autre
+                      programme ; fermez-le puis réessayez.
